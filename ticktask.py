@@ -8,6 +8,11 @@ TickTask - Легкий менеджер задач в стиле TickTick/Singu
 5. Создание задач внутри списка и без списка
 6. Отметка выполнения
 7. Настраиваемые напоминания
+8. Быстрый ввод задач через инпут
+9. Чекбоксы для отметки выполнения
+10. Календарь для выбора даты
+11. Визуальный выбор времени
+12. Кнопка "круглого времени"
 """
 
 import tkinter as tk
@@ -19,6 +24,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 import threading
 import time
+import math
 
 # Попытка импорта для работы в трее
 try:
@@ -28,6 +34,13 @@ try:
     HAS_PYSTRAY = True
 except ImportError:
     HAS_PYSTRAY = False
+
+# Попытка импорта календаря
+try:
+    from tkcalendar import Calendar
+    HAS_CALENDAR = True
+except ImportError:
+    HAS_CALENDAR = False
 
 class Task:
     """Класс задачи"""
@@ -197,6 +210,20 @@ class TaskApp:
         right_panel = ttk.LabelFrame(main_frame, text="Задачи")
         right_panel.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
         
+        # Панель быстрого ввода задачи
+        quick_input_frame = ttk.Frame(right_panel)
+        quick_input_frame.pack(side=tk.TOP, fill=tk.X, pady=(0, 5))
+        
+        ttk.Label(quick_input_frame, text="Быстрое добавление:").pack(side=tk.LEFT, padx=(0, 5))
+        self.quick_task_var = tk.StringVar()
+        self.quick_task_entry = ttk.Entry(quick_input_frame, textvariable=self.quick_task_var, width=50)
+        self.quick_task_entry.pack(side=tk.LEFT, padx=(0, 5))
+        self.quick_task_entry.insert(0, "Создать задачу")
+        self.quick_task_entry.bind('<FocusIn>', self.on_quick_input_focus)
+        self.quick_task_entry.bind('<Return>', self.on_quick_task_submit)
+        
+        ttk.Button(quick_input_frame, text="Добавить", command=self.on_quick_task_submit).pack(side=tk.LEFT)
+        
         # Панель инструментов задач
         tasks_toolbar = ttk.Frame(right_panel)
         tasks_toolbar.pack(side=tk.TOP, fill=tk.X, pady=5)
@@ -214,7 +241,7 @@ class TaskApp:
         filter_combo.pack(side=tk.LEFT)
         filter_combo.bind('<<ComboboxSelected>>', self.apply_filter)
         
-        # Дерево задач
+        # Дерево задач с чекбоксами
         self.tasks_tree = ttk.Treeview(right_panel, columns=('due_date', 'due_time', 'reminder'), 
                                        selectmode='browse', height=20)
         self.tasks_tree.heading('#0', text='Задача')
@@ -222,7 +249,7 @@ class TaskApp:
         self.tasks_tree.heading('due_time', text='Время')
         self.tasks_tree.heading('reminder', text='Напом.')
         
-        self.tasks_tree.column('#0', width=400)
+        self.tasks_tree.column('#0', width=350)
         self.tasks_tree.column('due_date', width=80)
         self.tasks_tree.column('due_time', width=60)
         self.tasks_tree.column('reminder', width=60)
@@ -230,6 +257,9 @@ class TaskApp:
         self.tasks_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.tasks_tree.bind('<Double-1>', self.edit_task)
         self.tasks_tree.bind('<Return>', self.toggle_complete)
+        
+        # Обработка клика по чекбоксу (эмуляция через двойной клик на первый столбец)
+        self.tasks_tree.bind('<Button-1>', self.on_task_click)
         
         # Полоса прокрутки
         scrollbar = ttk.Scrollbar(right_panel, orient=tk.VERTICAL, command=self.tasks_tree.yview)
@@ -317,7 +347,11 @@ class TaskApp:
             tags = ('completed',) if task.completed else ()
             reminder_text = f"{task.reminder} мин" if task.reminder else ""
             
-            self.tasks_tree.insert('', tk.END, iid=str(task.id), text=task.title,
+            # Добавляем значок чекбокса перед названием задачи
+            checkbox = "☐ " if not task.completed else "☑ "
+            display_title = checkbox + task.title
+            
+            self.tasks_tree.insert('', tk.END, iid=str(task.id), text=display_title,
                                    values=(task.due_date or "", task.due_time or "", reminder_text),
                                    tags=tags)
         
@@ -355,6 +389,53 @@ class TaskApp:
         if selection:
             self.selected_list_id = selection[0]
             self.refresh_tasks()
+    
+    def on_quick_input_focus(self, event):
+        """Очистка плейсхолдера при фокусе"""
+        if self.quick_task_var.get() == "Создать задачу":
+            self.quick_task_var.set("")
+    
+    def on_quick_task_submit(self, event=None):
+        """Быстрое добавление задачи"""
+        title = self.quick_task_var.get().strip()
+        if not title or title == "Создать задачу":
+            return
+        
+        current_list = self.get_current_list()
+        if not current_list:
+            messagebox.showwarning("Предупреждение", "Выберите список для добавления задачи")
+            return
+        
+        task = Task(title=title)
+        current_list.tasks.append(task)
+        self.save_data()
+        self.refresh_tasks()
+        self.quick_task_var.set("")
+        self.quick_task_entry.focus()
+    
+    def on_task_click(self, event):
+        """Обработка клика по задаче для эмуляции чекбокса"""
+        # Определяем область клика (первый столбец - название задачи)
+        region = self.tasks_tree.identify("region", event.x, event.y)
+        item = self.tasks_tree.identify_row(event.y)
+        
+        # Если клик в области текста первого столбца, переключаем статус
+        if region == "tree" and item:
+            # Находим задачу и переключаем её статус
+            for task_list in self.data['lists']:
+                if str(task_list.id) == str(self.selected_list_id):
+                    for task in task_list.tasks:
+                        if str(task.id) == item:
+                            # Переключаем только если клик близко к началу (где чекбокс)
+                            if event.x < 30:
+                                task.completed = not task.completed
+                                self.save_data()
+                                self.refresh_tasks()
+                                return
+                            else:
+                                # Иначе просто выбираем задачу
+                                self.tasks_tree.selection_set(item)
+                                return
     
     def add_list(self):
         """Добавление нового списка"""
@@ -537,15 +618,30 @@ class TaskDialog(simpledialog.Dialog):
         self.title_entry.insert(0, self.init_title)
         self.title_entry.focus()
         
-        ttk.Label(master, text="Дата (ГГГГ-ММ-ДД):").grid(row=1, column=0, sticky=tk.W, pady=5)
-        self.date_entry = ttk.Entry(master, width=20)
-        self.date_entry.grid(row=1, column=1, sticky=tk.W, pady=5)
+        # Дата с кнопкой календаря
+        date_frame = ttk.Frame(master)
+        date_frame.grid(row=1, column=1, sticky=tk.W, pady=5)
+        
+        self.date_entry = ttk.Entry(date_frame, width=15)
+        self.date_entry.pack(side=tk.LEFT)
         self.date_entry.insert(0, self.init_due_date)
         
-        ttk.Label(master, text="Время (ЧЧ:ММ):").grid(row=2, column=0, sticky=tk.W, pady=5)
-        self.time_entry = ttk.Entry(master, width=20)
-        self.time_entry.grid(row=2, column=1, sticky=tk.W, pady=5)
+        ttk.Button(date_frame, text="📅", command=self.show_calendar).pack(side=tk.LEFT, padx=(5, 0))
+        
+        ttk.Label(master, text="Дата (ГГГГ-ММ-ДД):").grid(row=1, column=0, sticky=tk.W, pady=5)
+        
+        # Время с визуальным селектором и кнопкой круглого времени
+        time_frame = ttk.Frame(master)
+        time_frame.grid(row=2, column=1, sticky=tk.W, pady=5)
+        
+        self.time_entry = ttk.Entry(time_frame, width=10)
+        self.time_entry.pack(side=tk.LEFT)
         self.time_entry.insert(0, self.init_due_time)
+        
+        ttk.Button(time_frame, text="⏰", command=self.show_time_picker).pack(side=tk.LEFT, padx=(5, 0))
+        ttk.Button(time_frame, text="🕐", command=self.set_round_time).pack(side=tk.LEFT, padx=(5, 0))
+        
+        ttk.Label(master, text="Время (ЧЧ:ММ):").grid(row=2, column=0, sticky=tk.W, pady=5)
         
         ttk.Label(master, text="Напоминание (мин):").grid(row=3, column=0, sticky=tk.W, pady=5)
         self.reminder_entry = ttk.Entry(master, width=20)
@@ -561,6 +657,218 @@ class TaskDialog(simpledialog.Dialog):
         ttk.Button(btn_frame, text="Текущее время", command=self.set_current_time).pack(side=tk.LEFT, padx=5)
         
         return self.title_entry
+    
+    def show_calendar(self):
+        """Показать календарь для выбора даты"""
+        # Создаем всплывающее окно с календарем
+        cal_window = tk.Toplevel(self.parent)
+        cal_window.title("Выберите дату")
+        cal_window.transient(self.parent)
+        cal_window.grab_set()
+        
+        # Пытаемся использовать tkcalendar если доступен, иначе создаем простой календарь
+        if HAS_CALENDAR:
+            cal = Calendar(cal_window, selectmode='day', date_pattern='yyyy-mm-dd')
+            cal.pack(padx=10, pady=10)
+            
+            def on_select():
+                selected_date = cal.get_date()
+                self.date_entry.delete(0, tk.END)
+                self.date_entry.insert(0, selected_date)
+                cal_window.destroy()
+        else:
+            # Простой календарь на основе tkinter
+            self.create_simple_calendar(cal_window)
+            return
+        
+        ttk.Button(cal_window, text="OK", command=on_select).pack(pady=10)
+        
+        # Центрируем окно
+        cal_window.update_idletasks()
+        x = self.parent.winfo_x() + 200
+        y = self.parent.winfo_y() + 100
+        cal_window.geometry(f"+{x}+{y}")
+    
+    def create_simple_calendar(self, window):
+        """Создать простой календарь без внешних зависимостей"""
+        from calendar import monthrange
+        
+        current = datetime.now()
+        if self.init_due_date:
+            try:
+                current = datetime.strptime(self.init_due_date, "%Y-%m-%d")
+            except:
+                pass
+        
+        year = current.year
+        month = current.month
+        
+        def update_calendar(y, m):
+            # Очистка предыдущего календаря
+            for widget in window.winfo_children():
+                widget.destroy()
+            
+            # Заголовок
+            month_name = datetime(y, m, 1).strftime("%B %Y")
+            ttk.Label(window, text=month_name, font=('Arial', 12, 'bold')).grid(row=0, column=0, columnspan=7, pady=10)
+            
+            # Дни недели
+            days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']
+            for i, day in enumerate(days):
+                ttk.Label(window, text=day, relief=tk.RIDGE).grid(row=1, column=i, sticky='nsew')
+            
+            # Дни месяца
+            first_day, num_days = monthrange(y, m)
+            first_day = (first_day - 1) % 7  # Корректировка для понедельника
+            
+            day = 1
+            for row in range(2, 8):
+                for col in range(7):
+                    if row == 2 and col < first_day:
+                        continue
+                    if day > num_days:
+                        break
+                    
+                    btn = ttk.Button(window, text=str(day), 
+                                    command=lambda d=day: self.select_date(y, m, d, window))
+                    btn.grid(row=row, column=col, sticky='nsew', padx=1, pady=1)
+                    day += 1
+            
+            # Навигация
+            nav_frame = ttk.Frame(window)
+            nav_frame.grid(row=8, column=0, columnspan=7, pady=10)
+            
+            ttk.Button(nav_frame, text="<", command=lambda: prev_month()).pack(side=tk.LEFT, padx=10)
+            ttk.Button(nav_frame, text="Сегодня", command=lambda: goto_today()).pack(side=tk.LEFT, padx=10)
+            ttk.Button(nav_frame, text=">", command=lambda: next_month()).pack(side=tk.LEFT, padx=10)
+        
+        def prev_month():
+            nonlocal year, month
+            month -= 1
+            if month < 1:
+                month = 12
+                year -= 1
+            update_calendar(year, month)
+        
+        def next_month():
+            nonlocal year, month
+            month += 1
+            if month > 12:
+                month = 1
+                year += 1
+            update_calendar(year, month)
+        
+        def goto_today():
+            nonlocal year, month
+            today = datetime.now()
+            year, month = today.year, today.month
+            update_calendar(year, month)
+        
+        update_calendar(year, month)
+    
+    def select_date(self, year, month, day, window):
+        """Выбор даты из календаря"""
+        date_str = f"{year:04d}-{month:02d}-{day:02d}"
+        self.date_entry.delete(0, tk.END)
+        self.date_entry.insert(0, date_str)
+        window.destroy()
+    
+    def show_time_picker(self):
+        """Показать визуальный селектор времени (в стиле Android/iOS)"""
+        time_window = tk.Toplevel(self.parent)
+        time_window.title("Выберите время")
+        time_window.transient(self.parent)
+        time_window.grab_set()
+        
+        # Текущее время или заданное
+        try:
+            if self.init_due_time:
+                hours, minutes = map(int, self.init_due_time.split(':'))
+            else:
+                now = datetime.now()
+                hours, minutes = now.hour, now.minute
+        except:
+            hours, minutes = 12, 0
+        
+        var_hours = tk.IntVar(value=hours)
+        var_minutes = tk.IntVar(value=minutes)
+        
+        # Аналоговые часы (упрощенные)
+        canvas = tk.Canvas(time_window, width=200, height=200, bg='white')
+        canvas.pack(pady=10)
+        
+        # Рисуем циферблат
+        cx, cy, r = 100, 100, 80
+        for i in range(12):
+            angle = math.radians(i * 30 - 90)
+            x = cx + r * math.cos(angle)
+            y = cy + r * math.sin(angle)
+            canvas.create_text(x, y, text=str(i if i != 0 else 12), font=('Arial', 12))
+        
+        # Часовая стрелка
+        def draw_clock():
+            canvas.delete("hands")
+            h_angle = math.radians(var_hours.get() * 30 - 90)
+            m_angle = math.radians(var_minutes.get() * 6 - 90)
+            
+            # Часовая стрелка
+            hx = cx + (r-30) * math.cos(h_angle)
+            hy = cy + (r-30) * math.sin(h_angle)
+            canvas.create_line(cx, cy, hx, hy, fill='blue', width=3, tags="hands")
+            
+            # Минутная стрелка
+            mx = cx + (r-10) * math.cos(m_angle)
+            my = cy + (r-10) * math.sin(m_angle)
+            canvas.create_line(cx, cy, mx, my, fill='green', width=2, tags="hands")
+        
+        draw_clock()
+        
+        # Цифровые спиннеры
+        spin_frame = ttk.Frame(time_window)
+        spin_frame.pack(pady=10)
+        
+        ttk.Label(spin_frame, text="Часы:").pack(side=tk.LEFT, padx=5)
+        hour_spin = ttk.Spinbox(spin_frame, from_=0, to=23, width=5, textvariable=var_hours, command=draw_clock)
+        hour_spin.pack(side=tk.LEFT, padx=5)
+        
+        ttk.Label(spin_frame, text="Минуты:").pack(side=tk.LEFT, padx=5)
+        minute_spin = ttk.Spinbox(spin_frame, from_=0, to=59, width=5, textvariable=var_minutes, command=draw_clock)
+        minute_spin.pack(side=tk.LEFT, padx=5)
+        
+        # Быстрый выбор минут (0, 15, 30, 45)
+        quick_min_frame = ttk.Frame(time_window)
+        quick_min_frame.pack(pady=5)
+        for m in [0, 15, 30, 45]:
+            ttk.Button(quick_min_frame, text=f":{m:02d}", 
+                      command=lambda m=m: var_minutes.set(m)).pack(side=tk.LEFT, padx=2)
+        
+        def on_ok():
+            h = var_hours.get()
+            m = var_minutes.get()
+            self.time_entry.delete(0, tk.END)
+            self.time_entry.insert(0, f"{h:02d}:{m:02d}")
+            time_window.destroy()
+        
+        ttk.Button(time_window, text="OK", command=on_ok).pack(pady=10)
+        
+        # Центрируем окно
+        time_window.update_idletasks()
+        x = self.parent.winfo_x() + 200
+        y = self.parent.winfo_y() + 100
+        time_window.geometry(f"+{x}+{y}")
+    
+    def set_round_time(self):
+        """Установить ближайшее круглое время"""
+        now = datetime.now()
+        # Округляем до следующего часа
+        rounded_hour = now.hour + 1
+        rounded_minute = 0
+        
+        if rounded_hour >= 24:
+            rounded_hour = 0
+        
+        self.time_entry.delete(0, tk.END)
+        self.time_entry.insert(0, f"{rounded_hour:02d}:{rounded_minute:02d}")
     
     def set_today(self):
         """Установить сегодняшнюю дату"""

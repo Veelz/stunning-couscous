@@ -1,23 +1,25 @@
-```
-# Python
-__pycache__/
+# Compiled and build artifacts
 *.pyc
-*.pyo
-*.pyd
+__pycache__/
+*.o
+*.obj
+*.out
+*.so
+*.dll
+*.exe
 
 # Dependencies
 .venv/
 venv/
-env/
+.env
+.env.local
+*.env.*
 
 # Logs and temp files
 *.log
 *.tmp
-
-# Environment
-.env
-.env.local
-*.env.*
+*.swp
+*.swo
 
 # Editors
 .vscode/
@@ -28,7 +30,14 @@ env/
 coverage/
 htmlcov/
 
-# Testing
-.pytest_cache/
+# Build directories
+build/
+dist/
+target/
 .mypy_cache/
-```
+.pytest_cache/
+.gradle/
+
+# System files
+.DS_Store
+Thumbs.db
