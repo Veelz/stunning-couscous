@@ -179,32 +179,43 @@ class TaskApp:
         """Настройка интерфейса"""
         self.root = tk.Tk()
         self.root.title("TickTask")
-        self.root.geometry("900x600")
-        self.root.minsize(600, 400)
+        self.root.geometry("1100x750")
+        self.root.minsize(800, 550)
         
-        # Настройка стиля
+        # Настройка стиля с увеличенными шрифтами
         style = ttk.Style()
         style.theme_use('clam')
         
-        # Основной контейнер
+        # Увеличенные шрифты для всех элементов
+        style.configure('TLabel', font=('Segoe UI', 13))
+        style.configure('TButton', font=('Segoe UI', 12), padding=8)
+        style.configure('TEntry', font=('Segoe UI', 13), padding=6)
+        style.configure('Treeview', font=('Segoe UI', 13), rowheight=32)
+        style.configure('Treeview.Heading', font=('Segoe UI', 12, 'bold'))
+        style.configure('TLabelframe.Label', font=('Segoe UI', 13, 'bold'))
+        style.configure('TLabelframe', font=('Segoe UI', 13, 'bold'), padding=10)
+        style.configure('TCombobox', font=('Segoe UI', 13), padding=6)
+        style.map('TButton', padding=[('active', (10, 8))])
+        
+        # Основной контейнер с большими отступами
         main_frame = ttk.Frame(self.root)
-        main_frame.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        main_frame.pack(fill=tk.BOTH, expand=True, padx=12, pady=12)
         
         # Левая панель - списки
-        left_panel = ttk.LabelFrame(main_frame, text="Списки")
-        left_panel.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 5))
+        left_panel = ttk.LabelFrame(main_frame, text="Списки задач")
+        left_panel.pack(side=tk.LEFT, fill=tk.Y, padx=(0, 10))
         
-        self.lists_tree = ttk.Treeview(left_panel, selectmode='browse', height=20)
+        self.lists_tree = ttk.Treeview(left_panel, selectmode='browse', height=18)
         self.lists_tree.pack(side=tk.LEFT, fill=tk.Y, expand=True)
         self.lists_tree.bind('<<TreeviewSelect>>', self.on_list_select)
         self.lists_tree.bind('<Double-1>', self.edit_list_name)
         
         # Кнопки управления списками
         lists_btn_frame = ttk.Frame(left_panel)
-        lists_btn_frame.pack(side=tk.BOTTOM, fill=tk.X, pady=5)
+        lists_btn_frame.pack(side=tk.BOTTOM, fill=tk.X, pady=10)
         
-        ttk.Button(lists_btn_frame, text="+ Список", command=self.add_list).pack(side=tk.LEFT, padx=2)
-        ttk.Button(lists_btn_frame, text="✕", command=self.delete_list).pack(side=tk.LEFT, padx=2)
+        ttk.Button(lists_btn_frame, text="+ Новый список", command=self.add_list).pack(side=tk.LEFT, padx=4)
+        ttk.Button(lists_btn_frame, text="✕ Удалить", command=self.delete_list).pack(side=tk.LEFT, padx=4)
         
         # Правая панель - задачи
         right_panel = ttk.LabelFrame(main_frame, text="Задачи")
@@ -212,47 +223,47 @@ class TaskApp:
         
         # Панель быстрого ввода задачи
         quick_input_frame = ttk.Frame(right_panel)
-        quick_input_frame.pack(side=tk.TOP, fill=tk.X, pady=(0, 5))
+        quick_input_frame.pack(side=tk.TOP, fill=tk.X, pady=(0, 10))
         
-        ttk.Label(quick_input_frame, text="Быстрое добавление:").pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Label(quick_input_frame, text="Быстрое добавление:").pack(side=tk.LEFT, padx=(0, 10))
         self.quick_task_var = tk.StringVar()
-        self.quick_task_entry = ttk.Entry(quick_input_frame, textvariable=self.quick_task_var, width=50)
-        self.quick_task_entry.pack(side=tk.LEFT, padx=(0, 5))
-        self.quick_task_entry.insert(0, "Создать задачу")
+        self.quick_task_entry = ttk.Entry(quick_input_frame, textvariable=self.quick_task_var, width=60, font=('Segoe UI', 13))
+        self.quick_task_entry.pack(side=tk.LEFT, padx=(0, 10))
+        self.quick_task_entry.insert(0, "Создать задачу...")
         self.quick_task_entry.bind('<FocusIn>', self.on_quick_input_focus)
         self.quick_task_entry.bind('<Return>', self.on_quick_task_submit)
         
-        ttk.Button(quick_input_frame, text="Добавить", command=self.on_quick_task_submit).pack(side=tk.LEFT)
+        ttk.Button(quick_input_frame, text="Добавить задачу", command=self.on_quick_task_submit).pack(side=tk.LEFT)
         
         # Панель инструментов задач
         tasks_toolbar = ttk.Frame(right_panel)
-        tasks_toolbar.pack(side=tk.TOP, fill=tk.X, pady=5)
+        tasks_toolbar.pack(side=tk.TOP, fill=tk.X, pady=10)
         
-        ttk.Button(tasks_toolbar, text="+ Задача", command=self.add_task).pack(side=tk.LEFT, padx=2)
-        ttk.Button(tasks_toolbar, text="✓ Выполнено", command=self.toggle_complete).pack(side=tk.LEFT, padx=2)
-        ttk.Button(tasks_toolbar, text="✕ Удалить", command=self.delete_task).pack(side=tk.LEFT, padx=2)
-        ttk.Button(tasks_toolbar, text="📝 Изменить", command=self.edit_task).pack(side=tk.LEFT, padx=2)
+        ttk.Button(tasks_toolbar, text="+ Добавить задачу", command=self.add_task).pack(side=tk.LEFT, padx=4)
+        ttk.Button(tasks_toolbar, text="✓ Отметить выполненной", command=self.toggle_complete).pack(side=tk.LEFT, padx=4)
+        ttk.Button(tasks_toolbar, text="✕ Удалить задачу", command=self.delete_task).pack(side=tk.LEFT, padx=4)
+        ttk.Button(tasks_toolbar, text="📝 Редактировать", command=self.edit_task).pack(side=tk.LEFT, padx=4)
         
         # Фильтры
-        ttk.Label(tasks_toolbar, text="Фильтр:").pack(side=tk.LEFT, padx=(20, 5))
+        ttk.Label(tasks_toolbar, text="Фильтр:").pack(side=tk.LEFT, padx=(25, 8))
         self.filter_var = tk.StringVar(value="all")
         filter_combo = ttk.Combobox(tasks_toolbar, textvariable=self.filter_var, 
-                                    values=["Все", "Активные", "Завершенные"], state="readonly", width=12)
+                                    values=["Все задачи", "Активные", "Завершенные"], state="readonly", width=16, font=('Segoe UI', 12))
         filter_combo.pack(side=tk.LEFT)
         filter_combo.bind('<<ComboboxSelected>>', self.apply_filter)
         
         # Дерево задач с чекбоксами
         self.tasks_tree = ttk.Treeview(right_panel, columns=('due_date', 'due_time', 'reminder'), 
-                                       selectmode='browse', height=20)
-        self.tasks_tree.heading('#0', text='Задача')
-        self.tasks_tree.heading('due_date', text='Дата')
+                                       selectmode='browse', height=18)
+        self.tasks_tree.heading('#0', text='Название задачи')
+        self.tasks_tree.heading('due_date', text='Дата выполнения')
         self.tasks_tree.heading('due_time', text='Время')
-        self.tasks_tree.heading('reminder', text='Напом.')
+        self.tasks_tree.heading('reminder', text='Напоминание')
         
-        self.tasks_tree.column('#0', width=350)
-        self.tasks_tree.column('due_date', width=80)
-        self.tasks_tree.column('due_time', width=60)
-        self.tasks_tree.column('reminder', width=60)
+        self.tasks_tree.column('#0', width=450, minwidth=300)
+        self.tasks_tree.column('due_date', width=120, minwidth=80)
+        self.tasks_tree.column('due_time', width=90, minwidth=70)
+        self.tasks_tree.column('reminder', width=100, minwidth=80)
         
         self.tasks_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.tasks_tree.bind('<Double-1>', self.edit_task)
@@ -267,9 +278,9 @@ class TaskApp:
         self.tasks_tree.configure(yscrollcommand=scrollbar.set)
         
         # Статус бар
-        self.status_var = tk.StringVar(value="Готов")
-        status_bar = ttk.Label(self.root, textvariable=self.status_var, relief=tk.SUNKEN)
-        status_bar.pack(side=tk.BOTTOM, fill=tk.X)
+        self.status_var = tk.StringVar(value="Готов к работе")
+        status_bar = ttk.Label(self.root, textvariable=self.status_var, relief=tk.SUNKEN, font=('Segoe UI', 12))
+        status_bar.pack(side=tk.BOTTOM, fill=tk.X, pady=(8, 0))
         
         # Меню
         self.setup_menu()
@@ -612,49 +623,55 @@ class TaskDialog(simpledialog.Dialog):
     
     def body(self, master):
         """Создание элементов диалога"""
-        ttk.Label(master, text="Название:").grid(row=0, column=0, sticky=tk.W, pady=5)
-        self.title_entry = ttk.Entry(master, width=50)
-        self.title_entry.grid(row=0, column=1, pady=5)
+        # Увеличенные шрифты для диалога
+        style = ttk.Style()
+        style.configure('TaskDialog.TLabel', font=('Segoe UI', 13))
+        style.configure('TaskDialog.TButton', font=('Segoe UI', 12), padding=6)
+        style.configure('TaskDialog.TEntry', font=('Segoe UI', 13), padding=6)
+        
+        ttk.Label(master, text="Название:", style='TaskDialog.TLabel').grid(row=0, column=0, sticky=tk.W, pady=8, padx=(0, 10))
+        self.title_entry = ttk.Entry(master, width=50, font=('Segoe UI', 13))
+        self.title_entry.grid(row=0, column=1, pady=8, padx=(0, 10))
         self.title_entry.insert(0, self.init_title)
         self.title_entry.focus()
         
         # Дата с кнопкой календаря
         date_frame = ttk.Frame(master)
-        date_frame.grid(row=1, column=1, sticky=tk.W, pady=5)
+        date_frame.grid(row=1, column=1, sticky=tk.W, pady=8, padx=(0, 10))
         
-        self.date_entry = ttk.Entry(date_frame, width=15)
+        self.date_entry = ttk.Entry(date_frame, width=15, font=('Segoe UI', 13))
         self.date_entry.pack(side=tk.LEFT)
         self.date_entry.insert(0, self.init_due_date)
         
-        ttk.Button(date_frame, text="📅", command=self.show_calendar).pack(side=tk.LEFT, padx=(5, 0))
+        ttk.Button(date_frame, text="📅 Календарь", command=self.show_calendar, style='TaskDialog.TButton').pack(side=tk.LEFT, padx=(8, 0))
         
-        ttk.Label(master, text="Дата (ГГГГ-ММ-ДД):").grid(row=1, column=0, sticky=tk.W, pady=5)
+        ttk.Label(master, text="Дата (ГГГГ-ММ-ДД):", style='TaskDialog.TLabel').grid(row=1, column=0, sticky=tk.W, pady=8, padx=(0, 10))
         
         # Время с визуальным селектором и кнопкой круглого времени
         time_frame = ttk.Frame(master)
-        time_frame.grid(row=2, column=1, sticky=tk.W, pady=5)
+        time_frame.grid(row=2, column=1, sticky=tk.W, pady=8, padx=(0, 10))
         
-        self.time_entry = ttk.Entry(time_frame, width=10)
+        self.time_entry = ttk.Entry(time_frame, width=12, font=('Segoe UI', 13))
         self.time_entry.pack(side=tk.LEFT)
         self.time_entry.insert(0, self.init_due_time)
         
-        ttk.Button(time_frame, text="⏰", command=self.show_time_picker).pack(side=tk.LEFT, padx=(5, 0))
-        ttk.Button(time_frame, text="🕐", command=self.set_round_time).pack(side=tk.LEFT, padx=(5, 0))
+        ttk.Button(time_frame, text="⏰ Выбор времени", command=self.show_time_picker, style='TaskDialog.TButton').pack(side=tk.LEFT, padx=(8, 0))
+        ttk.Button(time_frame, text="🕐 Круглое время", command=self.set_round_time, style='TaskDialog.TButton').pack(side=tk.LEFT, padx=(8, 0))
         
-        ttk.Label(master, text="Время (ЧЧ:ММ):").grid(row=2, column=0, sticky=tk.W, pady=5)
+        ttk.Label(master, text="Время (ЧЧ:ММ):", style='TaskDialog.TLabel').grid(row=2, column=0, sticky=tk.W, pady=8, padx=(0, 10))
         
-        ttk.Label(master, text="Напоминание (мин):").grid(row=3, column=0, sticky=tk.W, pady=5)
-        self.reminder_entry = ttk.Entry(master, width=20)
-        self.reminder_entry.grid(row=3, column=1, sticky=tk.W, pady=5)
+        ttk.Label(master, text="Напоминание (мин):", style='TaskDialog.TLabel').grid(row=3, column=0, sticky=tk.W, pady=8, padx=(0, 10))
+        self.reminder_entry = ttk.Entry(master, width=20, font=('Segoe UI', 13))
+        self.reminder_entry.grid(row=3, column=1, sticky=tk.W, pady=8, padx=(0, 10))
         self.reminder_entry.insert(0, str(self.init_reminder) if self.init_reminder else "")
         
         # Кнопки быстрых действий
         btn_frame = ttk.Frame(master)
-        btn_frame.grid(row=4, column=0, columnspan=2, pady=10)
+        btn_frame.grid(row=4, column=0, columnspan=2, pady=15)
         
-        ttk.Button(btn_frame, text="Сегодня", command=self.set_today).pack(side=tk.LEFT, padx=5)
-        ttk.Button(btn_frame, text="Завтра", command=self.set_tomorrow).pack(side=tk.LEFT, padx=5)
-        ttk.Button(btn_frame, text="Текущее время", command=self.set_current_time).pack(side=tk.LEFT, padx=5)
+        ttk.Button(btn_frame, text="📅 Сегодня", command=self.set_today, style='TaskDialog.TButton').pack(side=tk.LEFT, padx=6)
+        ttk.Button(btn_frame, text="📅 Завтра", command=self.set_tomorrow, style='TaskDialog.TButton').pack(side=tk.LEFT, padx=6)
+        ttk.Button(btn_frame, text="⏰ Сейчас", command=self.set_current_time, style='TaskDialog.TButton').pack(side=tk.LEFT, padx=6)
         
         return self.title_entry
     
@@ -780,6 +797,12 @@ class TaskDialog(simpledialog.Dialog):
         time_window.transient(self.parent)
         time_window.grab_set()
         
+        # Увеличенные шрифты для селектора времени
+        style = ttk.Style()
+        style.configure('TimePicker.TLabel', font=('Segoe UI', 13))
+        style.configure('TimePicker.TButton', font=('Segoe UI', 12), padding=6)
+        style.configure('TimePicker.TSpinbox', font=('Segoe UI', 14), padding=6)
+        
         # Текущее время или заданное
         try:
             if self.init_due_time:
@@ -793,17 +816,17 @@ class TaskDialog(simpledialog.Dialog):
         var_hours = tk.IntVar(value=hours)
         var_minutes = tk.IntVar(value=minutes)
         
-        # Аналоговые часы (упрощенные)
-        canvas = tk.Canvas(time_window, width=200, height=200, bg='white')
-        canvas.pack(pady=10)
+        # Аналоговые часы (увеличенные)
+        canvas = tk.Canvas(time_window, width=280, height=280, bg='white')
+        canvas.pack(pady=15)
         
         # Рисуем циферблат
-        cx, cy, r = 100, 100, 80
+        cx, cy, r = 140, 140, 110
         for i in range(12):
             angle = math.radians(i * 30 - 90)
             x = cx + r * math.cos(angle)
             y = cy + r * math.sin(angle)
-            canvas.create_text(x, y, text=str(i if i != 0 else 12), font=('Arial', 12))
+            canvas.create_text(x, y, text=str(i if i != 0 else 12), font=('Segoe UI', 16, 'bold'))
         
         # Часовая стрелка
         def draw_clock():
@@ -812,35 +835,51 @@ class TaskDialog(simpledialog.Dialog):
             m_angle = math.radians(var_minutes.get() * 6 - 90)
             
             # Часовая стрелка
-            hx = cx + (r-30) * math.cos(h_angle)
-            hy = cy + (r-30) * math.sin(h_angle)
-            canvas.create_line(cx, cy, hx, hy, fill='blue', width=3, tags="hands")
+            hx = cx + (r-40) * math.cos(h_angle)
+            hy = cy + (r-40) * math.sin(h_angle)
+            canvas.create_line(cx, cy, hx, hy, fill='blue', width=5, tags="hands")
+            canvas.create_oval(cx-8, cy-8, cx+8, cy+8, fill='blue', tags="hands")
             
             # Минутная стрелка
-            mx = cx + (r-10) * math.cos(m_angle)
-            my = cy + (r-10) * math.sin(m_angle)
-            canvas.create_line(cx, cy, mx, my, fill='green', width=2, tags="hands")
+            mx = cx + (r-15) * math.cos(m_angle)
+            my = cy + (r-15) * math.sin(m_angle)
+            canvas.create_line(cx, cy, mx, my, fill='green', width=3, tags="hands")
         
         draw_clock()
         
-        # Цифровые спиннеры
+        # Цифровые спиннеры (увеличенные)
         spin_frame = ttk.Frame(time_window)
-        spin_frame.pack(pady=10)
+        spin_frame.pack(pady=15)
         
-        ttk.Label(spin_frame, text="Часы:").pack(side=tk.LEFT, padx=5)
-        hour_spin = ttk.Spinbox(spin_frame, from_=0, to=23, width=5, textvariable=var_hours, command=draw_clock)
+        ttk.Label(spin_frame, text="Часы:", style='TimePicker.TLabel').pack(side=tk.LEFT, padx=10)
+        hour_spin = ttk.Spinbox(spin_frame, from_=0, to=23, width=6, textvariable=var_hours, command=draw_clock, style='TimePicker.TSpinbox', font=('Segoe UI', 16))
         hour_spin.pack(side=tk.LEFT, padx=5)
         
-        ttk.Label(spin_frame, text="Минуты:").pack(side=tk.LEFT, padx=5)
-        minute_spin = ttk.Spinbox(spin_frame, from_=0, to=59, width=5, textvariable=var_minutes, command=draw_clock)
+        ttk.Label(spin_frame, text=":", style='TimePicker.TLabel').pack(side=tk.LEFT)
+        
+        ttk.Label(spin_frame, text="Минуты:", style='TimePicker.TLabel').pack(side=tk.LEFT, padx=(15, 5))
+        minute_spin = ttk.Spinbox(spin_frame, from_=0, to=59, width=6, textvariable=var_minutes, command=draw_clock, style='TimePicker.TSpinbox', font=('Segoe UI', 16))
         minute_spin.pack(side=tk.LEFT, padx=5)
         
-        # Быстрый выбор минут (0, 15, 30, 45)
+        # Быстрый выбор минут (0, 15, 30, 45) - увеличенные кнопки
         quick_min_frame = ttk.Frame(time_window)
-        quick_min_frame.pack(pady=5)
+        quick_min_frame.pack(pady=10)
+        
+        ttk.Label(quick_min_frame, text="Быстрый выбор:", style='TimePicker.TLabel').pack(side=tk.LEFT, padx=10)
         for m in [0, 15, 30, 45]:
-            ttk.Button(quick_min_frame, text=f":{m:02d}", 
-                      command=lambda m=m: var_minutes.set(m)).pack(side=tk.LEFT, padx=2)
+            ttk.Button(quick_min_frame, text=f":{m:02d}", width=4,
+                      command=lambda m=m: var_minutes.set(m), style='TimePicker.TButton').pack(side=tk.LEFT, padx=5)
+        
+        # Кнопка круглого времени
+        def set_quick_round():
+            now = datetime.now()
+            rounded_hour = now.hour + 1
+            if rounded_hour >= 24:
+                rounded_hour = 0
+            var_hours.set(rounded_hour)
+            var_minutes.set(0)
+        
+        ttk.Button(time_window, text="🕐 След. час", command=set_quick_round, style='TimePicker.TButton').pack(pady=5)
         
         def on_ok():
             h = var_hours.get()
@@ -849,7 +888,7 @@ class TaskDialog(simpledialog.Dialog):
             self.time_entry.insert(0, f"{h:02d}:{m:02d}")
             time_window.destroy()
         
-        ttk.Button(time_window, text="OK", command=on_ok).pack(pady=10)
+        ttk.Button(time_window, text="✓ Готово", command=on_ok, style='TimePicker.TButton').pack(pady=15)
         
         # Центрируем окно
         time_window.update_idletasks()
